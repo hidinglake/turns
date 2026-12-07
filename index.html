@@ -13,20 +13,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
-  /* Seven-segment digital clock font (DSEG7), with Share Tech Mono as fallback */
-  @font-face {
-    font-family: "DSEG7";
-    src: url("https://cdn.jsdelivr.net/npm/dseg@0.46.0/fonts/DSEG7-Classic/DSEG7Classic-Bold.woff2") format("woff2"),
-         url("https://cdn.jsdelivr.net/npm/dseg@0.46.0/fonts/DSEG7-Classic/DSEG7Classic-Bold.woff") format("woff");
-    font-display: swap;
-  }
-  /* 14-segment version of the same DSEG family, for words (7-segment can't draw most letters) */
-  @font-face {
-    font-family: "DSEG14";
-    src: url("https://cdn.jsdelivr.net/npm/dseg@0.46.0/fonts/DSEG14-Classic/DSEG14Classic-Bold.woff2") format("woff2"),
-         url("https://cdn.jsdelivr.net/npm/dseg@0.46.0/fonts/DSEG14-Classic/DSEG14Classic-Bold.woff") format("woff");
-    font-display: swap;
-  }
 
   :root {
     --bg: #1c1d20;
@@ -35,8 +21,8 @@
     --green-paused: #17613a;
     --red: #a8261f;
     --line: rgba(255, 255, 255, 0.38);
-    --digital: "DSEG7", "Share Tech Mono", ui-monospace, monospace;
-    --serif: "DSEG14", "Share Tech Mono", ui-monospace, monospace;
+    --digital: "Share Tech Mono", ui-monospace, monospace;
+    --serif: "Share Tech Mono", ui-monospace, monospace;
   }
 
   * { box-sizing: border-box; }
