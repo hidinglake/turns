@@ -55,6 +55,7 @@
 
   /* ---------- Home screen ---------- */
   #home {
+    background: #000;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -77,19 +78,6 @@
     opacity: 0.7;
     margin-top: 6px;
   }
-  .home-photo {
-    position: absolute;
-    inset: 0;
-    background-size: cover;
-    background-position: center;
-    opacity: 0;
-    transition: opacity 0.4s ease;
-    pointer-events: none;
-  }
-  .home-photo.loaded { opacity: 1; }
-  /* Darken the photo so the text stays readable */
-  .home-photo::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,0.45); }
-  #home > *:not(.home-photo) { position: relative; z-index: 1; text-shadow: 0 2px 16px rgba(0,0,0,0.7); }
 
   .field-label {
     font-size: clamp(30px, 9vw, 56px);
@@ -359,7 +347,6 @@
 
 <!-- HOME -->
 <section id="home" class="screen">
-  <div class="home-photo" id="homePhoto"></div>
   <div class="field-label">Minutes per player</div>
   <div class="stepper">
     <button type="button" id="minus" aria-label="Fewer minutes">-</button>
@@ -634,23 +621,16 @@
     const a = Math.floor(Math.random() * list.length);
     let b = a;
     if (list.length > 1) while (b === a) b = Math.floor(Math.random() * list.length);
-    [a, b].forEach((idx, i) => {
-      const src = list[idx];
+    // Load both photos first, then swap them in together so they appear at the same moment
+    const srcs = [list[a], list[b]];
+    const loadOne = (src) => new Promise((res) => {
       const img = new Image();
-      img.onload = () => { photoEls[i].style.backgroundImage = `url("${src}")`; };
+      img.onload = img.onerror = () => res();
       img.src = src;
     });
+    await Promise.all(srcs.map(loadOne));
+    srcs.forEach((src, i) => { photoEls[i].style.backgroundImage = `url("${src}")`; });
     game.classList.add("has-photos");
-  }
-
-  async function setHomePhoto() {
-    const list = await loadPhotoList();
-    const el = $("homePhoto");
-    if (!list.length) return;
-    const src = list[Math.floor(Math.random() * list.length)];
-    const img = new Image();
-    img.onload = () => { el.style.backgroundImage = `url("${src}")`; el.classList.add("loaded"); };
-    img.src = src;
   }
 
   function resetTimers() {
@@ -779,7 +759,6 @@
     S.active = -1; S.paused = false; S.flagged = -1;
     game.classList.add("hidden");
     home.classList.remove("hidden");
-    setHomePhoto();
     releaseWakeLock();
     try {
       if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
@@ -838,7 +817,6 @@
   window.addEventListener("resize", fitTimes);
   window.addEventListener("orientationchange", () => setTimeout(fitTimes, 250));
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTimes);
-  setHomePhoto();
 })();
 </script>
 </body>
