@@ -161,6 +161,26 @@
   .side.active.paused { background: var(--green-paused); }
   .side.flag { background: var(--red); }
 
+  /* ---------- Photos ---------- */
+  .photo {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, filter 0.25s ease;
+  }
+  .side > *:not(.photo) { position: relative; z-index: 1; }
+  /* Waiting side: black & white at 50% over gray */
+  .has-photos .photo { opacity: 0.5; filter: grayscale(1); }
+  /* Running side: full-colour photo replaces the green */
+  .has-photos .side.active .photo { opacity: 1; filter: none; }
+  .has-photos .side.active.paused .photo { filter: brightness(0.55); }
+  .has-photos .side.active { background: var(--gray); }
+  .has-photos .side.flag .photo { opacity: 0.35; filter: grayscale(1); }
+  .has-photos .time, .has-photos .player { text-shadow: 0 2px 14px rgba(0,0,0,0.65); }
+
   .time {
     font-family: var(--digital);
     color: #fff;
@@ -302,10 +322,12 @@
   <div class="stage" id="stage">
     <div class="board">
       <div class="side" data-side="0">
+        <div class="photo" id="photo0"></div>
         <div class="player">1</div>
         <div class="time" id="time0">15:00</div>
       </div>
       <div class="side" data-side="1">
+        <div class="photo" id="photo1"></div>
         <div class="player">2</div>
         <div class="time" id="time1">15:00</div>
       </div>
@@ -518,7 +540,59 @@
   }
   setInterval(tick, 50);
 
+  // ---------- Photos ----------
+  // Drop images into the repo's photos/ folder. On GitHub Pages the folder is read automatically;
+  // anywhere else, list the file names in photos/photos.json.
+  const photoEls = [$("photo0"), $("photo1")];
+  const IMG = /\.(jpe?g|png|gif|webp|avif)$/i;
+  let photoList = null;
+
+  async function loadPhotoList() {
+    if (photoList) return photoList;
+    let list = [];
+    try {
+      const r = await fetch("photos/photos.json", { cache: "no-store" });
+      if (r.ok) {
+        const j = await r.json();
+        list = (Array.isArray(j) ? j : (j.photos || []))
+          .filter((f) => IMG.test(f))
+          .map((f) => "photos/" + encodeURIComponent(f));
+      }
+    } catch (e) {}
+    if (!list.length && location.hostname.endsWith(".github.io")) {
+      try {
+        const user = location.hostname.split(".")[0];
+        const seg = location.pathname.split("/").filter(Boolean)[0];
+        const repo = seg && !seg.includes(".") ? seg : location.hostname;
+        const r = await fetch(`https://api.github.com/repos/${user}/${repo}/contents/photos`);
+        if (r.ok) {
+          const j = await r.json();
+          list = j.filter((x) => x.type === "file" && IMG.test(x.name))
+                  .map((x) => "photos/" + encodeURIComponent(x.name));
+        }
+      } catch (e) {}
+    }
+    photoList = list;
+    return list;
+  }
+
+  async function shufflePhotos() {
+    const list = await loadPhotoList();
+    if (!list.length) { game.classList.remove("has-photos"); return; }
+    const a = Math.floor(Math.random() * list.length);
+    let b = a;
+    if (list.length > 1) while (b === a) b = Math.floor(Math.random() * list.length);
+    [a, b].forEach((idx, i) => {
+      const src = list[idx];
+      const img = new Image();
+      img.onload = () => { photoEls[i].style.backgroundImage = `url("${src}")`; };
+      img.src = src;
+    });
+    game.classList.add("has-photos");
+  }
+
   function resetTimers() {
+    shufflePhotos();
     S.remaining = [S.totalMs, S.totalMs];
     S.active = -1;
     S.paused = false;
